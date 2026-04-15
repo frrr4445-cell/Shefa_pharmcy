@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html x-data="paymentApp()" :lang="isAr ? 'ar' : 'en'" :dir="isAr ? 'rtl' : 'ltr'" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title x-text="isAr ? 'إتمام الدفع | الشفاء' : 'Checkout | Shifa'"></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3233/3233514.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Inter:wght@400;500;700&display=swap');
+        [x-cloak] { display: none !important; }
+        .font-ar { font-family: 'Tajawal', sans-serif; }
+        .font-en { font-family: 'Inter', sans-serif; }
+        .payment-card-active { border-color: #2563eb; background-color: #eff6ff; ring: 2px; ring-color: #2563eb; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen transition-all duration-500" :class="isAr ? 'font-ar' : 'font-en'">
+
+    <div x-show="showSuccessModal" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 scale-90"
+         x-transition:enter-end="opacity-100 scale-100"
+         class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" 
+         x-cloak>
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-check text-3xl text-green-600"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900 mb-2" x-text="isAr ? 'تم الدفع بنجاح!' : 'Payment Successful!'"></h3>
+            <p class="text-gray-500 mb-8" x-text="isAr ? 'تم استلام طلبك، سيتم توجيهك الآن للمتابعة.' : 'Your order has been received, redirecting you now.'"></p>
+            <button @click="showSuccessModal = false" 
+                    class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-all"
+                    x-text="isAr ? 'حسناً' : 'Okay'"></button>
+        </div>
+    </div>
+
+    <header class="bg-white border-b border-gray-200 py-4 mb-8">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-hand-holding-medical text-2xl text-blue-600"></i>
+                <span class="text-xl font-bold text-gray-800">SHIFA</span>
+            </div>
+            <button @click="toggleLang()" class="text-sm font-bold text-blue-600 flex items-center gap-2">
+                <i class="fas fa-globe"></i>
+                <span x-text="isAr ? 'English' : 'العربية'"></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 pb-20">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6" x-text="isAr ? 'طريقة الدفع' : 'Payment Method'"></h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div @click="method = 'card'" 
+                         :class="method === 'card' ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100' : 'border-gray-200 bg-white'"
+                         class="border-2 p-5 rounded-2xl cursor-pointer transition-all hover:border-blue-300 relative group">
+                        <div class="flex flex-col items-center gap-3">
+                            <i class="fas fa-credit-card text-2xl" :class="method === 'card' ? 'text-blue-600' : 'text-gray-400'"></i>
+                            <span class="font-bold text-sm" x-text="isAr ? 'بطاقة بنكية' : 'Credit Card'"></span>
+                        </div>
+                        <div x-show="method === 'card'" class="absolute top-2 right-2 text-blue-600">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+
+                    <div @click="method = 'digital'" 
+                         :class="method === 'digital' ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100' : 'border-gray-200 bg-white'"
+                         class="border-2 p-5 rounded-2xl cursor-pointer transition-all hover:border-blue-300 relative">
+                        <div class="flex flex-col items-center gap-3">
+                            <i class="fab fa-apple-pay text-3xl" :class="method === 'digital' ? 'text-blue-600' : 'text-gray-400'"></i>
+                            <span class="font-bold text-sm" x-text="isAr ? 'الدفع الرقمي' : 'Digital Pay'"></span>
+                        </div>
+                        <div x-show="method === 'digital'" class="absolute top-2 right-2 text-blue-600">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+
+                    <div @click="method = 'cod'" 
+                         :class="method === 'cod' ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100' : 'border-gray-200 bg-white'"
+                         class="border-2 p-5 rounded-2xl cursor-pointer transition-all hover:border-blue-300 relative">
+                        <div class="flex flex-col items-center gap-3">
+                            <i class="fas fa-truck text-2xl" :class="method === 'cod' ? 'text-blue-600' : 'text-gray-400'"></i>
+                            <span class="font-bold text-sm" x-text="isAr ? 'عند الاستلام' : 'Cash on Delivery'"></span>
+                        </div>
+                        <div x-show="method === 'cod'" class="absolute top-2 right-2 text-blue-600">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="method === 'card'" x-transition x-cloak class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-gray-700 mb-2" x-text="isAr ? 'اسم حامل البطاقة' : 'Cardholder Name'"></label>
+                            <input type="text" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-gray-700 mb-2" x-text="isAr ? 'رقم البطاقة' : 'Card Number'"></label>
+                            <div class="relative">
+                                <input type="text" placeholder="0000 0000 0000 0000" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all">
+                                <div class="absolute inset-y-0 flex items-center gap-2 px-4" :class="isAr ? 'left-0' : 'right-0'">
+                                    <i class="fab fa-cc-visa text-gray-400 text-2xl"></i>
+                                    <i class="fab fa-cc-mastercard text-gray-400 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2" x-text="isAr ? 'تاريخ الانتهاء' : 'Expiry Date'"></label>
+                            <input type="text" placeholder="MM/YY" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all text-center">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">CVV</label>
+                            <input type="text" placeholder="123" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all text-center">
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="method === 'cod'" x-transition x-cloak class="bg-amber-50 border border-amber-200 p-6 rounded-2xl flex items-start gap-4">
+                    <i class="fas fa-info-circle text-amber-600 text-xl mt-1"></i>
+                    <div>
+                        <p class="font-bold text-amber-900" x-text="isAr ? 'ملاحظة' : 'Note'"></p>
+                        <p class="text-amber-800 text-sm mt-1" x-text="isAr ? 'سيتم إضافة رسوم إضافية بقيمة 15 ريال لخدمة الدفع عند الاستلام.' : 'An extra fee of $5 will be added for cash on delivery service.'"></p>
+                    </div>
+                </div>
+
+                <button @click="processPayment()" :disabled="loading"
+                        class="w-full bg-blue-600 text-white font-bold py-5 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-700 hover:-translate-y-1 active:scale-95 transition-all flex items-center justify-center gap-3">
+                    <i x-show="loading" class="fas fa-spinner fa-spin"></i>
+                    <span x-text="loading ? (isAr ? 'جاري المعالجة...' : 'Processing...') : (isAr ? 'تأكيد ودفع' : 'Confirm & Pay')"></span>
+                </button>
+            </div>
+
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 sticky top-28">
+                    <h3 class="text-lg font-bold text-gray-800 mb-6 pb-4 border-b border-gray-50" x-text="isAr ? 'ملخص الطلب' : 'Order Summary'"></h3>
+                    
+                    <div class="space-y-4 mb-6">
+                        <div class="flex justify-between text-gray-600 text-sm">
+                            <span x-text="isAr ? 'المجموع الفرعي' : 'Subtotal'"></span>
+                            <span>240.00 <span x-text="isAr ? 'ر.س' : 'SAR'"></span></span>
+                        </div>
+                        <div class="flex justify-between text-gray-600 text-sm">
+                            <span x-text="isAr ? 'رسوم التوصيل' : 'Delivery Fee'"></span>
+                            <span class="text-green-600 font-bold" x-text="isAr ? 'مجاني' : 'Free'"></span>
+                        </div>
+                        <div class="flex justify-between text-gray-600 text-sm">
+                            <span x-text="isAr ? 'الضريبة (15%)' : 'VAT (15%)'"></span>
+                            <span>36.00 <span x-text="isAr ? 'ر.س' : 'SAR'"></span></span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t-2 border-dashed border-gray-100 flex justify-between items-center mb-8">
+                        <span class="text-xl font-bold text-gray-800" x-text="isAr ? 'الإجمالي' : 'Total'"></span>
+                        <span class="text-2xl font-extrabold text-blue-600">276.00 <span class="text-sm" x-text="isAr ? 'ر.س' : 'SAR'"></span></span>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex gap-2">
+                            <input type="text" :placeholder="isAr ? 'كود الخصم' : 'Promo Code'" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-blue-500">
+                            <button class="bg-gray-800 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-gray-900 transition" x-text="isAr ? 'تطبيق' : 'Apply'"></button>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-xl p-4 flex items-center gap-3">
+                        <i class="fas fa-shield-check text-green-500 text-2xl"></i>
+                        <p class="text-[10px] text-gray-500 leading-tight" x-text="isAr ? 'بياناتك محمية بتشفير 256-bit SSL لضمان أقصى درجات الأمان.' : 'Your data is protected by 256-bit SSL encryption for maximum security.'"></p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function paymentApp() {
+            return {
+                isAr: true,
+                method: 'card',
+                loading: false,
+                showSuccessModal: false, // متغير جديد للتحكم في النافذة
+                toggleLang() {
+                    this.isAr = !this.isAr;
+                    document.documentElement.dir = this.isAr ? 'rtl' : 'ltr';
+                },
+                processPayment() {
+                    this.loading = true;
+                    setTimeout(() => {
+                        this.loading = false;
+                        // بدلاً من alert، نظهر النافذة الاحترافية
+                        this.showSuccessModal = true;
+                    }, 2000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

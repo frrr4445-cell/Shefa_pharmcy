@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" x-data="shifaStore()">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صيدلية الشفاء الذكية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3233/3233514.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; scroll-behavior: smooth; }
+        [x-cloak] { display: none !important; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body :class="dark ? 'bg-gray-950 text-white' : 'bg-gray-50 text-gray-900'" class="transition-colors duration-300">
+
+    <div class="fixed bottom-5 left-5 z-[200] space-y-2">
+        <template x-for="note in notifications" :key="note.id">
+            <div x-transition class="bg-green-600 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-bounce">
+                <i class="fas fa-check-circle"></i>
+                <span x-text="note.msg"></span>
+            </div>
+        </template>
+    </div>
+
+    <div x-cloak>
+        <div x-show="cartOpen" @click="cartOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"></div>
+        <div x-show="cartOpen" 
+             x-transition:enter="transition ease-out duration-300 transform"
+             x-transition:enter-start="translate-x-full"
+             x-transition:enter-end="translate-x-0"
+             class="fixed inset-y-0 right-0 w-full max-w-sm bg-white shadow-2xl z-[110] flex flex-col" :class="dark ? 'bg-gray-900 border-l border-gray-800' : ''">
+            
+            <div class="p-5 border-b flex justify-between items-center" :class="dark ? 'border-gray-800' : ''">
+                <h2 class="text-xl font-bold">سلة المشتريات (<span x-text="cart.length"></span>)</h2>
+                <button @click="cartOpen = false" class="text-3xl hover:text-red-500 transition">&times;</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <template x-if="cart.length === 0">
+                    <div class="text-center py-20 opacity-40">
+                        <i class="fas fa-shopping-basket text-6xl mb-4"></i>
+                        <p>السلة فارغة حالياً</p>
+                    </div>
+                </template>
+                <template x-for="(item, index) in cart" :key="index">
+                    <div class="flex items-center gap-4 p-3 rounded-2xl bg-gray-50 shadow-sm" :class="dark ? 'bg-gray-800' : ''">
+                        <img :src="item.img" class="w-12 h-12 object-contain bg-white rounded-lg p-1">
+                        <div class="flex-1">
+                            <h4 class="text-sm font-bold truncate w-32" x-text="item.name"></h4>
+                            <span class="text-blue-600 font-bold" x-text="item.price + ' ر.س'"></span>
+                        </div>
+                        <button @click="removeFromCart(index)" class="text-red-400 hover:text-red-600 p-2">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </template>
+            </div>
+
+            <div class="p-6 border-t bg-gray-50" :class="dark ? 'bg-gray-950 border-gray-800' : ''" x-show="cart.length > 0">
+                <div class="flex justify-between text-xl font-black mb-6">
+                    <span>الإجمالي:</span>
+                    <span class="text-blue-600" x-text="totalPrice + ' ر.س'"></span>
+                </div>
+                <button @click="window.location.href='checkout.html'" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg hover:bg-blue-700 shadow-lg transition active:scale-95">إتمام الطلب</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b shadow-sm" :class="dark ? 'bg-gray-900/80 border-gray-800' : ''">
+        <div class="container mx-auto px-4 h-20 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 cursor-pointer" @click="activeCategory = 'الكل'">
+                <div class="bg-blue-600 p-2.5 rounded-xl text-white shadow-lg"><i class="fas fa-heartbeat text-xl"></i></div>
+                <h1 class="text-2xl font-black text-blue-900 tracking-tighter" :class="dark ? 'text-white' : ''">SHIFA</h1>
+            </div>
+
+            <div class="hidden md:flex flex-1 max-w-lg relative">
+                <input type="text" x-model="searchQuery" placeholder="ابحث عن دواء أو منتج..." 
+                       class="w-full bg-gray-100 border-none rounded-2xl px-6 py-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+                       :class="dark ? 'bg-gray-800 text-white' : ''">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button @click="dark = !dark" class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center transition" :class="dark ? 'bg-gray-800 text-yellow-400' : 'text-gray-500'">
+                    <i class="fas" :class="dark ? 'fa-sun' : 'fa-moon'"></i>
+                </button>
+                
+                <div class="relative cursor-pointer" @click="cartOpen = true">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center hover:bg-blue-100 transition" :class="dark ? 'bg-gray-800' : ''">
+                        <i class="fas fa-shopping-bag text-xl"></i>
+                    </div>
+                    <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full border-2 border-white font-bold" 
+                          x-show="cart.length > 0" x-text="cart.length"></span>
+                </div>
+
+                <!-- زر الملف الشخصي (يذهب إلى login.html) -->
+                <div class="relative cursor-pointer" onclick="window.location.href='login.html'">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center hover:bg-blue-100 transition" :class="dark ? 'bg-gray-800' : ''">
+                        <i class="fas fa-user text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bg-blue-900 text-white overflow-x-auto no-scrollbar whitespace-nowrap border-t border-blue-800">
+            <div class="container mx-auto px-4 py-3 flex justify-start md:justify-center gap-6 text-sm font-medium">
+                <template x-for="cat in categories">
+                    <button @click="activeCategory = cat" 
+                            class="transition-all pb-1 hover:opacity-100"
+                            :class="activeCategory === cat ? 'border-b-2 border-white opacity-100' : 'opacity-60'"
+                            x-text="cat"></button>
+                </template>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <section class="grid lg:grid-cols-3 gap-6 mb-12">
+            <div class="lg:col-span-2 bg-gradient-to-br from-blue-700 to-blue-500 rounded-[2.5rem] p-8 md:p-14 text-white relative overflow-hidden shadow-2xl">
+                <div class="relative z-10">
+                    <span class="bg-white/20 px-4 py-1 rounded-full text-xs font-bold mb-4 inline-block backdrop-blur-md">عروض 2026</span>
+                    <h2 class="text-3xl md:text-5xl font-black mb-6 leading-tight">عناية طبية <br>تصلك أينما كنت</h2>
+                    <button @click="activeCategory = 'الأدوية'" class="bg-white text-blue-700 px-10 py-4 rounded-2xl font-black shadow-xl hover:scale-105 transition">تسوق الآن</button>
+                </div>
+                <i class="fas fa-capsules absolute -left-10 -bottom-10 text-[15rem] opacity-10 rotate-45"></i>
+            </div>
+            
+            <div class="bg-blue-900 rounded-[2.5rem] p-8 text-white flex flex-col justify-center items-center text-center shadow-xl border border-blue-800">
+                <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-2xl mb-4 shadow-inner">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-2">أرسل وصفتك الطبية</h3>
+                <p class="text-blue-200 text-sm mb-6 opacity-80">صور الروشتة وسنقوم بتوصيلها فوراً</p>
+                
+                <input type="file" id="uploadFile" class="hidden" accept="image/*" @change="handleUpload($event)">
+                
+                <button @click="document.getElementById('uploadFile').click()" 
+                        class="w-full bg-blue-500 py-4 rounded-2xl font-black hover:bg-blue-400 transition shadow-lg flex items-center justify-center gap-2">
+                    <span x-show="!isUploading">رفع الصورة الآن</span>
+                    <span x-show="isUploading" class="flex items-center gap-2"><i class="fas fa-spinner animate-spin"></i> جاري الرفع...</span>
+                </button>
+            </div>
+        </section>
+
+        <h3 class="text-2xl font-black mb-8 flex items-center gap-3">
+            <span class="w-2 h-8 bg-blue-600 rounded-full"></span>
+            <span x-text="activeCategory === 'الكل' ? 'أهم المنتجات المختارة' : activeCategory"></span>
+        </h3>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <template x-for="product in filteredProducts()" :key="product.id">
+                <div class="bg-white rounded-[2rem] p-5 shadow-sm hover:shadow-xl transition-all border border-transparent hover:border-blue-100 flex flex-col justify-between" 
+                     :class="dark ? 'bg-gray-900 border-gray-800 hover:border-blue-900' : ''">
+                    
+                    <div>
+                        <div class="relative overflow-hidden rounded-[1.5rem] bg-gray-50 mb-4 h-48 flex items-center justify-center p-6" :class="dark ? 'bg-gray-800' : ''">
+                            <img :src="product.img" class="max-h-full object-contain">
+                        </div>
+                        <span class="text-[10px] text-gray-400 uppercase font-black" x-text="product.category"></span>
+                        <h4 class="font-bold text-lg mb-2 truncate" x-text="product.name"></h4>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mt-4">
+                        <span class="text-xl font-black text-blue-600" x-text="product.price + ' ر.س'"></span>
+                        <button @click="addToCart(product)" 
+                                class="w-12 h-12 bg-blue-600 text-white rounded-xl shadow-lg hover:bg-blue-700 active:scale-90 transition-all flex items-center justify-center">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <script>
+        function shifaStore() {
+            return {
+                dark: false,
+                cartOpen: false,
+                activeCategory: 'الكل',
+                searchQuery: '',
+                isUploading: false,
+                cart: [],
+                notifications: [],
+                categories: ['الكل', 'الأدوية', 'العناية بالبشرة', 'المكملات', 'الأجهزة الطبية'],
+                products: [
+                    { id: 1, name: 'فيتامين C مركز 1000mg', price: 45, category: 'المكملات', img: 'https://cdn-icons-png.flaticon.com/512/3233/3233514.png' },
+                    { id: 2, name: 'مرطب لاروش بوزيه', price: 110, category: 'العناية بالبشرة', img: 'https://cdn-icons-png.flaticon.com/512/3059/3059170.png' },
+                    { id: 3, name: 'جهاز ضغط أومرون M2', price: 225, category: 'الأجهزة الطبية', img: 'https://cdn-icons-png.flaticon.com/512/3028/3028570.png' },
+                    { id: 4, name: 'بندول نايت - 24 حبة', price: 18, category: 'الأدوية', img: 'https://cdn-icons-png.flaticon.com/512/3022/3022562.png' },
+                    { id: 5, name: 'أوميغا 3 النقي', price: 135, category: 'المكملات', img: 'https://cdn-icons-png.flaticon.com/512/3233/3233514.png' },
+                    { id: 6, name: 'معقم يدين ديتول', price: 15, category: 'الأدوية', img: 'https://cdn-icons-png.flaticon.com/512/3022/3022562.png' },
+                ],
+                filteredProducts() {
+                    return this.products.filter(p => {
+                        const matchCat = this.activeCategory === 'الكل' || p.category === this.activeCategory;
+                        const matchSearch = p.name.includes(this.searchQuery);
+                        return matchCat && matchSearch;
+                    });
+                },
+                addToCart(product) {
+                    this.cart.push({...product});
+                    this.showNotification(`تم إضافة ${product.name} للسلة`);
+                },
+                removeFromCart(index) {
+                    this.cart.splice(index, 1);
+                },
+                handleUpload(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        this.isUploading = true;
+                        // محاكاة عملية الرفع
+                        setTimeout(() => {
+                            this.isUploading = false;
+                        }, 2000);
+                    }
+                },
+                showNotification(msg) {
+                    const id = Date.now();
+                    this.notifications.push({ id, msg });
+                    setTimeout(() => {
+                        this.notifications = this.notifications.filter(n => n.id !== id);
+                    }, 3000);
+                },
+                get totalPrice() {
+                    return this.cart.reduce((sum, item) => sum + item.price, 0);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
